@@ -195,6 +195,25 @@ details.acc>.acc-body{padding:0 14px 14px}
 /* ===== KIT:CSS:END ===== */
 
 /* ===== APP CSS ===== */
+/* ----- 当院のヘッダーとキャラクター（手本は「頭痛ダイアリー」。3つのアプリで同じ書き方） ----- */
+.app-header .head-row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .logo{width:44px;height:44px;flex:none;display:block}
+.app-header h1{font-size:20px}
+.app-header .clinic{font-size:14px;font-weight:400;letter-spacing:0}
+.privacy{display:inline-flex;align-items:center;gap:6px;background:var(--pale);color:var(--navy);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;font-weight:700}
+.privacy svg{flex:none}
+.chara-row{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.chara-row .chara{flex:none;display:block;height:76px;width:auto}
+.chara-row .chara.doctor{height:84px}
+.bubble{position:relative;flex:1 1 auto;min-width:0;margin:0;background:var(--pale);color:var(--ink);border-radius:14px;padding:10px 14px;line-height:1.5}
+.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right:9px solid var(--pale)}
+.chara-row.no-img .bubble::before{display:none}
+@media print{
+  .print-head .c img{width:6.5mm;height:6.5mm;vertical-align:middle;margin-right:1.5mm}
+}
+/* ----- ここまで ----- */
+
 /* 朝晩血圧手帳だけの見た目。色は共通の変数だけを使う */
 
 /* 日付の見出しと、日の切り替え */
@@ -336,11 +355,15 @@ details.acc>.acc-body{padding:0 14px 14px}
 <body>
 <noscript><p style="padding:16px">このページを使うには、ブラウザの JavaScript を有効にしてください。</p></noscript>
 <div class="app">
-  <!-- クリニック名とアプリ名は、下の CONFIG（clinicName・appName）の内容に置きかわります -->
-  <header class="app-header"><p class="clinic" id="hd-clinic">福岡天神頭痛と肺のクリニック</p><h1 id="hd-app">朝晩血圧手帳</h1></header>
+  <!-- ロゴ・アプリ名・クリニック名・鍵の札の文は、下の CONFIG（logo・appName・clinicName・text.privacyBadge）の内容に置きかわります -->
+  <header class="app-header"><div class="head-row">
+    <div class="brand"><img class="logo" id="brand-logo" alt="" width="44" height="44"><div><h1 id="hd-app">朝晩血圧手帳</h1><p class="clinic" id="hd-clinic">福岡天神頭痛と肺のクリニック</p></div></div>
+    <span class="privacy" id="privacy-badge"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="privacy-text"></span></span>
+  </div></header>
   <main class="app-main">
     <!-- きょう（記録する） -->
     <section class="view" data-view="today">
+      <div id="t-chara"></div>
       <h2 id="t-title"></h2>
       <div id="t-head"></div>
       <div id="t-am"></div>
@@ -390,6 +413,8 @@ var CONFIG = {
   appId: 'bp-diary',                             /* 保存場所の名前。変えないでください（変えると今までの記録が見えなくなります） */
   dataVersion: 1,                                /* 保存データの版。変えないでください */
   exportFileLabel: '血圧手帳の記録',             /* 書き出すファイルの名前の先頭 */
+  logo: 'logo.png',                              /* 画面の左上と印刷物に出すクリニックのロゴ（'' にすると出しません） */
+  characters: { koala: 'chara-koala.jpg', doctor: 'chara-doctor.jpg' },   /* コアラと院長の絵（'' にすると絵を出さず、文だけを出します） */
 
   /* ---------- 数値（入力の決まり・平均の出し方） ---------- */
   /* ここの範囲や回数を小さくしても、前に入れた記録は消えません（新しく入れる値だけに効きます） */
@@ -433,6 +458,12 @@ var CONFIG = {
   text: {
     tabs: { today: 'きょう', month: 'グラフ', doctor: '医師に見せる', settings: '設定' },   /* 下のタブの名前 */
     privacy: '記録はこのスマホの中だけに保存されます。',
+    privacyBadge: '記録はこのスマホの中だけに保存',                        /* 画面の上の、鍵のしるしの札 */
+    chara: {                                                                /* コアラのふきだし（「きょう」の画面のいちばん上） */
+      today: 'きょうの血圧を記録しましょう。数字を入れて「保存する」を押すだけです。',   /* 今日で、まだ記録がないとき */
+      todayDone: 'きょうの記録ができています。あとから直すこともできます。',             /* 今日で、記録があるとき */
+      past: '過ぎた日の記録も、ここで足したり直したりできます。'                         /* 今日より前の日を見ているとき */
+    },
     labels: { sys: '上', dia: '下', pulse: '脈' },                          /* 入力欄の名前 */
     labelHints: { sys: '最高血圧', dia: '最低血圧', pulse: '脈拍' },        /* 入力欄の名前の下に出る説明 */
     slotTitle: { am: '朝の血圧', pm: '晩の血圧' },                          /* カードの見出し */
@@ -1533,9 +1564,22 @@ var Logic = (function () {
   }
 
   /* ---------- 小さな部品 ---------- */
-  function lockIcon() {
-    return Kit.svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
-      Kit.svg('rect', { x: 5, y: 11, width: 14, height: 9, rx: 2 }), Kit.svg('path', { d: 'M8 11V8a4 4 0 0 1 8 0v3' }));
+  /* キャラクターとふきだし（kind は 'koala' か 'doctor'）。絵の名前が空のときは、文だけを出す。印刷には出さない */
+  function charaRow(kind, text) {
+    var src = CONFIG.characters && CONFIG.characters[kind];
+    if (!src) return el('p', { class: 'lead no-print' }, text);
+    var size = kind === 'doctor' ? [57, 84] : [81, 76];
+    var img = el('img', { class: 'chara ' + kind, src: src, alt: '', width: size[0], height: size[1] });
+    var row = el('div', { class: 'chara-row no-print' }, img, el('p', { class: 'bubble' }, text));
+    img.addEventListener('error', function () { if (img.parentNode) img.parentNode.removeChild(img); row.className += ' no-img'; });
+    return row;
+  }
+  /* 印刷物に入れるロゴ（名前が空なら入れない。読めなければ消す） */
+  function printLogo() {
+    if (!CONFIG.logo) return null;
+    var img = el('img', { src: CONFIG.logo, alt: '' });
+    img.addEventListener('error', function () { if (img.parentNode) img.parentNode.removeChild(img); });
+    return img;
   }
   function tile(k, v, k2) {
     return el('div', { class: 'stat' }, el('div', { class: 'k' }, k), el('div', { class: 'v' }, v), k2 ? el('div', { class: 'k2' }, k2) : null);
@@ -1581,8 +1625,15 @@ var Logic = (function () {
     renderAvg();
   }
 
+  /* コアラのふきだし。「記録がある」は、朝か晩の血圧が保存されていること（薬やメモだけの日は、まだ記録なしの文） */
+  function renderChara() {
+    var isToday = state.date === Kit.today(), day = days()[state.date] || null;
+    var hasRec = !!(day && (Logic.slotValue(day.am) || Logic.slotValue(day.pm)));
+    Kit.clear($('#t-chara')).appendChild(charaRow('koala', !isToday ? T.chara.past : (hasRec ? T.chara.todayDone : T.chara.today)));
+  }
   function renderTodayHead() {
     var today = Kit.today(), isToday = state.date === today;
+    renderChara();
     var h = Kit.clear($('#t-title'));
     h.appendChild(document.createTextNode(dateLabel(state.date)));
     if (isToday) h.appendChild(el('span', { class: 'badge' }, T.todayBadge));
@@ -1596,7 +1647,7 @@ var Logic = (function () {
       box.appendChild(el('div', { class: 'note pastnote' + (stale ? ' warn' : '') }, el('span', null, stale ? fill(T.staleNote, { date: plainDate(state.date) }) : T.pastNote),
         el('button', { type: 'button', class: 'btn btn-primary', onclick: function () { goToDate(Kit.today()); } }, T.backToday)));
     }
-    box.appendChild(el('p', { class: 'privacy-line' }, lockIcon(), el('span', null, T.privacy)));
+    /* 「記録はこのスマホの中だけ」の知らせは、画面の上の鍵の札（#privacy-badge）に出している */
 
     /* 月に1回ほどの、書き出しのおすすめ */
     if (Kit.backupDue(store, Logic.hasRecords(store.data))) {
@@ -1831,7 +1882,7 @@ var Logic = (function () {
         if (Logic.isEmptyDay(day)) delete all[date];
         if (!saveNow(null)) { day[slot] = prev; all[date] = day; return; }
         if (state.drafts[slot] && state.drafts[slot].date === date) state.drafts[slot] = null;
-        if (state.date === date) { renderSlot(slot); renderAvg(); refreshDayDel(); focusSlot(slot, 'h3'); }
+        if (state.date === date) { renderChara(); renderSlot(slot); renderAvg(); refreshDayDel(); focusSlot(slot, 'h3'); }
         Kit.toast(T.deleted);
       });
   }
@@ -2155,7 +2206,7 @@ var Logic = (function () {
     var last = dates[dates.length - 1];
     var period = mode === 'weeks' ? fill(T.weeksPeriod, { from: plainDate(dates[0], true), to: plainDate(last, last.slice(0, 4) !== dates[0].slice(0, 4)) }) : Kit.jpMonth(ym);
 
-    body.appendChild(el('p', { class: 'lead no-print' }, T.doctorLead));
+    body.appendChild(charaRow('doctor', T.doctorLead));
     var seg = el('div', { class: 'seg mode no-print', role: 'group', 'aria-label': T.doctorTitle });
     [['month', T.modeMonth], ['weeks', T.modeWeeks]].forEach(function (it) {
       seg.appendChild(el('button', { type: 'button', 'aria-pressed': mode === it[0] ? 'true' : 'false', onclick: function () { state.docMode = it[0]; renderDoctor(); } }, it[1]));
@@ -2174,7 +2225,7 @@ var Logic = (function () {
     body.appendChild(el('p', { class: 'small no-print', style: 'margin:8px 0 14px' }, T.printHint));
 
     /* 印刷物の先頭（画面では出ない）: アプリ名・期間・クリニック名と、氏名・診察券番号の手書き欄 */
-    body.appendChild(el('div', { class: 'print-only print-head' }, el('span', { class: 't' }, CONFIG.appName + '　' + period), el('span', { class: 'c' }, CONFIG.clinicName)));
+    body.appendChild(el('div', { class: 'print-only print-head' }, el('span', { class: 't' }, CONFIG.appName + '　' + period), el('span', { class: 'c' }, printLogo(), CONFIG.clinicName)));
     body.appendChild(el('div', { class: 'print-only print-id' }, el('span', null, T.printName), el('span', null, T.printCard)));
     body.appendChild(el('h3', { class: 'doc-title' }, fill(T.docRecordTitle, { period: period })));
 
@@ -2334,6 +2385,13 @@ var Logic = (function () {
     document.title = CONFIG.appName + '｜' + CONFIG.clinicName;
     $('#hd-clinic').textContent = CONFIG.clinicName;
     $('#hd-app').textContent = CONFIG.appName;
+    var logo = $('#brand-logo');
+    if (logo) {
+      if (CONFIG.logo) { logo.addEventListener('error', function () { if (logo.parentNode) logo.parentNode.removeChild(logo); }); logo.setAttribute('src', CONFIG.logo); }
+      else logo.parentNode.removeChild(logo);
+    }
+    $('#privacy-text').textContent = T.privacyBadge;
+    $('#privacy-badge').setAttribute('title', T.privacy);
     $('#m-title').textContent = T.monthTitle;
     $('#d-title').textContent = T.doctorTitle;
     $('#s-title').textContent = T.settingsTitle;
