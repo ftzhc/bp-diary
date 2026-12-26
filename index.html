@@ -254,6 +254,13 @@ details.acc>.acc-body{padding:0 14px 14px}
 .saved .row{margin-top:12px}
 .saved .row .btn{flex:1}
 
+/* 高い値が入っているときに、どちらの値を使うかを選ぶところ（選択肢は縦にならべ、ボタンの中で字が折り返さないようにする） */
+.pick-box .pick-q{font-weight:700;color:var(--navy);margin:0 0 4px}
+.pick-box .seg.pick{grid-auto-flow:row;grid-template-columns:1fr;margin-top:10px}
+.pick-box .seg.pick button{font-variant-numeric:tabular-nums}
+.pick-box .seg.pick button[aria-pressed="true"]::before{content:"✓ "}
+.pick-box .err{margin-top:8px}
+
 /* この日のこと */
 .sub-title{font-weight:700;font-size:16px;margin:14px 0 6px}
 .day-card .field{margin:14px 0 0}
@@ -614,6 +621,7 @@ var CONFIG = {
 
     /* 表計算ソフト用（CSV）の見出し */
     csv: { date: '日付', wd: '曜日', am: '朝', pm: '晩', time: '時刻', sys: '上', dia: '下', pulse: '脈', value: '平均',
+           use: '使った値（何回目）',   /* 高い値が入っていて、どちらかの値を選んだ回だけ、選んだほうの番号（1・2）が入る列。この回は、「平均」の列にも、選んだ値がそのまま入ります */
            irr: '不規則脈波マーク', medsAm: '朝の薬', medsPm: '晩の薬', weight: '体重(kg)', tags: 'メモ（選んだもの）', memo: 'メモ（自由）', yes: '○' }
   },
 
@@ -646,11 +654,14 @@ var CONFIG = {
   avgMinDays: 5,             /* 記録のある日がこれより少ないときは、下の avgFewNote（参考の値）を添える */
   avgFewNote: '{slot}は{days}日分です。日数が少ないので参考の値です。',
 
-  /* 要医師確認: 1回目と2回目が大きく違うときの「入力の確かめ」（保存はできる。ガイドラインに定めはなく、設計上の値） */
+  /* 要医師確認: 1回目と2回目が大きく違うときの「入力の確かめ」（保存はできる。ガイドラインに定めはなく、設計上の値）。
+     textPick は、高い値が入っていて「どちらの値を使うか」を選ぶところが出ている間だけ、text のかわりに出す文です（新しい文面。要医師確認）。
+     その間は、選ぶまで保存できないので、「このまま保存できます」と書いていない文にしています。'' にすると、その間は「入力の確かめ」を出しません */
   diffCheck: {
     enabled: true,
     sys: 20,   /* 上の値の差がこの数字以上のときに出す */
-    text: '入力の確かめ: 1回目と2回目で、上の数字が{diff}以上ちがっています。入れまちがいがなければ、このまま保存できます。'
+    text: '入力の確かめ: 1回目と2回目で、上の数字が{diff}以上ちがっています。入れまちがいがなければ、このまま保存できます。',
+    textPick: '入力の確かめ: 1回目と2回目で、上の数字が{diff}以上ちがっています。入れまちがいがないか、お確かめください。'
   },
 
   /* 要医師確認: 朝・晩のカードの先頭に出す、測るタイミングの一言（JSH2025 表2-1） */
@@ -663,8 +674,9 @@ var CONFIG = {
   intro: [
     '朝と晩に、家で測った血圧を記録する手帳です。',
     '上腕（二の腕）に巻く血圧計で測った値を入れてください。',
+    '手首に巻く血圧計をお使いの方は、主治医にご相談ください。',
     '朝は、起きて1時間以内（トイレのあと、朝食と薬の前）に。晩は、寝る前に。いすに座って1〜2分休んでから、2回測ります。',
-    '測った値は選ばずに、2回とも入れてください。',
+    '測った値は、2回とも入れてください。',
     '腕時計型など、腕に巻く帯（カフ）のない機器の値や、駅や薬局などに置いてある血圧計の値は、ここには入れないでください。'
   ],
 
@@ -678,7 +690,7 @@ var CONFIG = {
       '晩は、寝る前に測ります。',
       '座って1〜2分休んでから測ります。休んでいる間と測っている間は、話をしません。',
       '腕に巻く帯（カフ）を、心臓の高さにします。',
-      '朝も晩も、原則として、つづけて2回測ります。測った値は選ばずに、2回とも記録します。'
+      '朝も晩も、原則として、つづけて2回測ります。測った値は、2回とも記録します。'
     ],
     notesTitle: '気をつけること',
     notes: [
@@ -686,6 +698,7 @@ var CONFIG = {
       '腕は、原則として利き手と反対の腕で測ります。',
       '寒い部屋では高めに、入浴やお酒のあとは低めに出ることがあります。',
       '腕時計型など、腕に巻く帯（カフ）のない機器の値や、駅や薬局などに置いてある血圧計の値は、ここには入れないでください。',
+      '手首に巻く血圧計をお使いの方は、主治医にご相談ください。',
       '血圧計の説明書に「5分以上休む」などと書かれているときは、長めに休んでもかまいません。',
       '1回ごとの値に一喜一憂せず、朝・晩それぞれの平均を見て、受診のときに医師に見せてください。',
       '測ることで不安が強くなる方は、無理に測らなくてもかまいません。主治医にご相談ください。'
@@ -724,18 +737,37 @@ var CONFIG = {
      すでにお知らせを出した値をそのままにして保存し直したとき（測り直した低い値を2回目に足したときなど）には出ません。
      数値だけで救急要請を促す文にはしていません（JSH2025 p.221–222、米国心臓協会の一般向けページ）。
      keepSecond・keepMemo は、測り直した値をどこに入れるかの案内です（はじめの高い値を消さずに残してもらうため）。
-     keepSecond は2回目の欄が空いているとき、keepMemo はもう2回入れてあるときに、retry の次に出ます。'' にすると出ません。 */
+     keepSecond は2回目の欄が空いているとき、keepMemo はもう2回入れてあるときに、retry の次に出ます。'' にすると出ません。
+
+     pick は、高い値が入っている回の値の決め方です（院長の指示 2026-12-26: 平均でなく、どちらかを、そのままの値で採用。患者さんが選ぶ。高い値のときだけ）。
+     朝（または晩）に2回の値が入っていて、そのどちらかが上の sys・dia 以上のときは、2回の平均にせず、
+     患者さんが選んだほうの値を、そのまま、その朝（晩）の値にします（グラフ・平均・「医師に見せる」の表・印刷・表計算ソフト用のファイル）。
+     選ばなかった値も、消さずに記録に残します。ふだんの1回目・2回目（どちらも sys・dia より低いとき）は、今までどおり2回の平均です。
+     pick.enabled を false にすると、選ぶところは出ず、すべて今までどおり2回の平均になります（そのときは、keepSecond の「そのあと、どちらの値を使うかを選びます。」の一文も消してください）。
+     この決まりができる前に保存された記録（高い値と測り直した値が入っていて、まだ選んでいないもの）は、選ぶまでは今までどおり2回の平均で出し、pick.unpicked の文を添えます。 */
   highNotice: {
     enabled: true,
     sys: 180,
     dia: 120,
     title: '少し休んで、もう一度測ってみましょう',
     retry: 'まず、座って数分休んでから、もう一度測ってみてください。',
-    keepSecond: '測り直した値は、「直す」を押したあと「2回目も入れる」を押して、2回目の欄に入れてください。はじめの値は消さずに、そのまま残してください。',
+    keepSecond: '測り直した値は、「直す」を押したあと「2回目も入れる」を押して、2回目の欄に入れてください。そのあと、どちらの値を使うかを選びます。はじめの値は消さずに、そのまま残してください。',
     keepMemo: '測り直した値は、メモの「そのほか」の欄に書いてください。入れてある値は消さずに、そのまま残してください。',
     emergency: '胸の痛み、息苦しさ、突然の激しい頭痛、ろれつが回らない、片側の手足の力が入らない・しびれる、見え方がおかしい、といった症状があるときは、血圧の値にかかわらず、すぐに119番に電話してください。',
     sameDay: '症状がなく、測り直しても高いときは、その日のうちにかかりつけの医療機関にご相談ください。',
-    ok: 'わかりました'
+    ok: 'わかりました',
+    /* 要医師確認: 高い値が入っている回で、どちらの値を使うかを選ぶところ（文は、どれも新しい文面です） */
+    pick: {
+      enabled: true,
+      label: 'どちらの値を、{slot}の値にしますか？',                                   /* 入力欄の下に出る問い。{slot} には「朝」「晩」が入る */
+      help: '高い値が入っているときは、2回の平均にしません。選ばなかった値も、記録に残ります。',   /* 問いの下の説明 */
+      option: '{n}回目（{s}/{d}）',                                                    /* 選ぶボタンの字。例: 2回目（156/92） */
+      error: 'どちらの値を使うかを選んでください。',                                   /* 選ばずに「保存する」を押したときに、赤い字で出る */
+      saved: '{list}。{n}回目の値を使っています。',                                    /* 保存したあと、値の下に出る。{list} は「1回目 182/104 脈78 ／ 2回目 156/92 脈74」の形（脈を入れていないときは、脈なし） */
+      unpicked: 'どちらの値を使うか、まだ選ばれていません。「直す」を押して選んでください。',   /* 前に保存した記録で、まだ選んでいないとき（値は2回の平均のまま） */
+      mark: '◎',                                                                       /* 「医師に見せる」の表と印刷で、( ) の中の、選んだほうの値の前に付けるしるし */
+      tableNote: '{mark}は、ご本人が選んだほうの値です。高い値が入っていた朝・晩は、2回の平均ではなく、選んだ値をのせています。'   /* 表の注のあとに足す文（選んだ朝・晩がある期間だけ）。{mark} には上のしるしが入る。{sys}・{dia} と書くと、上の sys・dia の数字（180・120）が入ります（今の文には入れていません） */
+    }
   },
 
   /* 要医師確認: すぐ受診すべき目安の文（各画面のいちばん下の注意書きに出る）。
@@ -747,10 +779,11 @@ var CONFIG = {
     textWithNumbers: '上の血圧が{sys}以上、または下の血圧が{dia}以上のときは、座って数分休んでから、もう一度測ってください。胸の痛み、息苦しさ、突然の激しい頭痛、ろれつが回らない、片側の手足の力が入らない・しびれる、見え方がおかしい、といった症状があるときは、血圧の値にかかわらず、すぐに119番に電話してください。症状がなく、測り直しても高いときは、その日のうちにかかりつけの医療機関にご相談ください。'
   },
 
-  /* 要医師確認: 救急車を呼ぶか迷うときの電話相談（福岡県 #7119）。載せるかどうかは院長が決める。既定は載せない（show: false）。
-     show を true にすると、いちばん下の注意書きと、高い値のお知らせに出ます。 */
+  /* 要医師確認: 救急車を呼ぶか迷うときの電話相談（福岡県 #7119）。2026-12-26 に院長が「この文で載せる」と決めた（show: true）。
+     番号と時間は、同じ日に福岡県のページ（2026年2月26日更新）で確かめた。show を false にすると出なくなります。
+     出る場所は、いちばん下の注意書きと、高い値のお知らせです。 */
   emergencyConsult: {
-    show: false,
+    show: true,
     text: '救急車を呼ぶか迷うときは、福岡県の救急医療電話相談（#7119、24時間）に相談できます。薬についての相談はできません。'
   },
 
@@ -1143,6 +1176,68 @@ var Logic = (function () {
       return !old.some(function (y) { return !!y && y.s === x.s && y.d === x.d; });
     });
   }
+  /* ---- 高い値が入っている回は、平均にせず、選んだほうの値をそのまま使う（院長の指示 2026-12-26） ---- */
+  function okMeasure(x) { return isObj(x) && isInt(x.s) && isInt(x.d); }
+  function pickOn() { var h = CONFIG.highNotice; return !!(h && h.enabled && isObj(h.pick) && h.pick.enabled); }
+  /* 「どちらの値を使うか」を選ぶ回か。その回に正しい測定が2つ以上あり、そのうち1つでも高い値（isHigh と同じ決まり）のとき。
+     今日の記録か過去の日かは問わない。highNotice.enabled か pick.enabled が false なら、いつも false */
+  function needsPick(slot) {
+    if (!pickOn() || !isObj(slot) || !Array.isArray(slot.m)) return false;
+    var m = slot.m.filter(okMeasure);
+    return m.length >= 2 && isHigh(m);
+  }
+  /* その回で選んである測定の番号（use。m の添字+1）。選んでいない・形がおかしいときは 0 */
+  function pickedUse(slot) {
+    var u = slot.use;
+    return (isInt(u) && u >= 1 && u <= slot.m.length && okMeasure(slot.m[u - 1])) ? u : 0;
+  }
+  /* 入力中の値（文字のまま。rows は checkSlot と同じ形）から、「どちらの値を使うか」の選択肢を作る。
+     選ぶ回でなければ null（入力に誤りがある、1回分しかない、どれも高い値でない、設定で切ってある）。
+     → [{ use: 1, row: 1, s: 182, d: 104 }, …]。use は保存したときの測定の番号、row は入力欄の何回目か
+     （空の欄を飛ばして保存するので、3回以上入れられる設定のときは、use と row がずれることがある） */
+  function pickOptions(rows) {
+    if (!pickOn()) return null;
+    var res = checkSlot(rows, ''), out = [], list = Array.isArray(rows) ? rows : [];
+    if (!res.ok || res.m.length < 2 || !isHigh(res.m)) return null;
+    for (var i = 0; i < list.length && out.length < res.m.length; i++) {
+      var r = list[i] || {};
+      if (isBlank(r.s) && isBlank(r.d) && isBlank(r.p)) continue;
+      out.push({ use: out.length + 1, row: i + 1, s: res.m[out.length].s, d: res.m[out.length].d });
+    }
+    return out;
+  }
+  /* 「保存する」を押したときの判定。rows は入力中の値、row は選んである入力欄（何回目か。なければ null）。
+     → { need: 選ぶ回か, use: 保存する番号（選んだ測定の番号。選ぶ回でないとき・まだ選んでいないときは 0） }
+     need が true で use が 0 のときは、保存しない（どちらの値を使うかを選んでもらう） */
+  function pickState(rows, row) {
+    var opts = pickOptions(rows), use = 0;
+    if (!opts) return { need: false, use: 0 };
+    opts.forEach(function (o) { if (o.row === row) use = o.use; });
+    return { need: true, use: use };
+  }
+  /* 数字を打ち直したあとの「選んである入力欄」。row は今選んである入力欄（なければ null）。
+     開いている欄が正しく2回分以上入っていて、どれも高い値でないとき（＝選ぶ回でなくなった、と確かに言えるとき）は、選んだことを外す（null）。
+     そのあとでまた高い値を入れたら、選び直してもらう（前の数字の組で選んだものを、別の数字の組に引きつがない）。
+     打ちかけ・誤りで選ぶところが消えている間と、選ぶ回のまま数字を打ち直したときは、そのまま保つ */
+  function pickKeep(rows, row) {
+    if (row == null) return null;
+    var res = checkSlot(rows, '');
+    return (res.ok && res.m.length >= 2 && !isHigh(res.m)) ? null : row;
+  }
+  /* 保存ずみの記録を「直す」で開いたときに、はじめから選んでおく入力欄（前に選んだほう）。選んでいなければ null */
+  function pickStart(slot) {
+    var v = slotValue(slot);
+    return v && v.picked ? v.picked : null;
+  }
+  /* 「入力の確かめ」（1回目と2回目の上の差が大きいとき）に出す文。出さないときは ''。
+     選ぶところが出ている間は、「このまま保存できます」と書いていない文（diffCheck.textPick）にする（選ぶまで保存できないため）。
+     textPick が '' のときは、その間は出さない */
+  function diffNoteText(rows) {
+    var c = CONFIG.diffCheck;
+    if (!diffLarge(rows)) return '';
+    var t = pickOptions(rows) ? c.textPick : c.text;
+    return t ? fill(t, { diff: c.sys }) : '';
+  }
   /* すぐ受診すべき目安の文（いちばん下の注意書き）。数値ありの文には、高い値のお知らせの数値を入れる */
   function urgentText() {
     var u = CONFIG.urgent;
@@ -1174,17 +1269,55 @@ var Logic = (function () {
   }
 
   /* ---- 回の値・平均・集計 ---- */
-  /* 朝（または晩）の値 = その回の測定（1〜2回）の平均（四捨五入して整数）。記録がなければ null */
+  /* 朝（または晩）の値 = その回の測定（1〜2回）の平均（四捨五入して整数）。記録がなければ null。
+     ただし、高い値が入っている回（needsPick）は、平均にしない。
+     ・選んである（use が正しい）とき: 選んだ測定の値そのもの（上・下・脈）。n は測定の数のまま。picked に選んだ番号を入れる。
+     ・まだ選んでいない（この決まりの前に保存した記録、読み込んだ記録）とき: 今までどおり平均を返し、unpicked: true を付ける
+       （保存ずみの記録の見え方を、黙って変えないため）。
+     それ以外の回は、use が入っていても見ない（今までと同じ形 { sys, dia, pulse, n } を返す） */
   function slotValue(slot) {
     if (!isObj(slot) || !Array.isArray(slot.m)) return null;
-    var m = slot.m.filter(function (x) { return isObj(x) && isInt(x.s) && isInt(x.d); });
+    var m = slot.m.filter(okMeasure);
     if (!m.length) return null;
-    return {
+    var out = {
       sys: avg(m.map(function (x) { return x.s; })),
       dia: avg(m.map(function (x) { return x.d; })),
       pulse: avg(m.map(function (x) { return isInt(x.p) ? x.p : null; })),
       n: m.length
     };
+    if (!needsPick(slot)) return out;
+    var u = pickedUse(slot), x = u ? slot.m[u - 1] : null;
+    if (!x) { out.unpicked = true; return out; }
+    return { sys: x.s, dia: x.d, pulse: isInt(x.p) ? x.p : null, n: m.length, picked: u };
+  }
+  /* 保存したあと、「きょう」の画面の大きい数字の下に出す小さい字（上から順に。なければ空）。
+     ・選んである回: 「1回目 182/104 脈78 ／ 2回目 156/92 脈74。2回目の値を使っています。」（もう一方の値も記録に残っていることを見せる）
+     ・ふだんの2回測定: 「2回の平均（1回目 …、2回目 …）」
+     ・高い値が入っているのに、まだ選んでいない記録: 上の「2回の平均（…）」のあとに、選ぶように案内する文 */
+  function savedLines(slot) {
+    var v = slotValue(slot), T = CONFIG.text, P = (CONFIG.highNotice && CONFIG.highNotice.pick) || {}, out = [];
+    if (!v) return out;
+    var each = slot.m.map(function (x, i) {
+      return fill(T.nth, { n: i + 1 }) + ' ' + x.s + '/' + x.d + (x.p != null ? ' ' + T.labels.pulse + x.p : '');
+    });
+    if (v.picked) out.push(fill(P.saved, { list: each.join(' ／ '), n: v.picked }));
+    else if (v.n > 1) {
+      out.push(fill(T.meanOf, { n: v.n }) + '（' + each.join('、') + '）');
+      if (v.unpicked && P.unpicked) out.push(P.unpicked);
+    }
+    return out;
+  }
+  /* 「医師に見せる」の表の ( ) の中（1回ごとの値）。1回だけの回・記録のない回は ''。
+     選んである回は、選んだほうの値の前に、しるし（pick.mark）を付ける。例: (182/104, ◎156/92) */
+  function docSub(slot) {
+    var v = slotValue(slot), mark = ((CONFIG.highNotice && CONFIG.highNotice.pick) || {}).mark || '';
+    if (!v || v.n < 2) return '';
+    return '(' + slot.m.map(function (x, i) { return (v.picked === i + 1 ? mark : '') + x.s + '/' + x.d; }).join(', ') + ')';
+  }
+  /* 表の注のあとに足す、しるしの説明の文（選んだ朝・晩がある期間だけ使う）。文がなければ '' */
+  function pickTableNote() {
+    var h = CONFIG.highNotice || {}, P = h.pick || {};
+    return P.tableNote ? fill(P.tableNote, { mark: P.mark || '', sys: h.sys, dia: h.dia }) : '';
   }
   function avgBlock(vals) {
     return {
@@ -1278,12 +1411,22 @@ var Logic = (function () {
     if (!isObj(x) || !inRange(x.s, keepRange('sys')) || !inRange(x.d, keepRange('dia')) || x.s <= x.d) return null;
     return { s: x.s, d: x.d, p: inRange(x.p, keepRange('pulse')) ? x.p : null };
   }
+  /* use（高い値の回で、何回目の測定をその回の値にするか）は、あれば残す。残すのは、1〜測定の数の整数で、指している測定が残ったときだけ。
+     おかしな測定を捨てて番号がずれたときは、同じ測定を指すように直す。選ぶ回かどうか（needsPick）は見ない
+     （あとから設定を変えても、選んだことが消えないように）。use のない前の記録は、そのまま読める */
   function cleanSlot(x) {
     if (!isObj(x) || !Array.isArray(x.m)) return null;
-    var m = [], max = keepCount();
-    for (var i = 0; i < x.m.length && i < 50 && m.length < max; i++) { var c = cleanMeasure(x.m[i]); if (c) m.push(c); }
+    var m = [], max = keepCount(), use = 0;
+    for (var i = 0; i < x.m.length && i < 50 && m.length < max; i++) {
+      var c = cleanMeasure(x.m[i]);
+      if (!c) continue;
+      m.push(c);
+      if (x.use === i + 1) use = m.length;
+    }
     if (!m.length) return null;
-    return { time: timeOk(x.time) ? x.time : '', m: m, irr: x.irr === true };
+    var out = { time: timeOk(x.time) ? x.time : '', m: m, irr: x.irr === true };
+    if (use) out.use = use;
+    return out;
   }
   function cleanDay(x) {
     if (!isObj(x)) return null;
@@ -1354,7 +1497,8 @@ var Logic = (function () {
       var nm = L[slot];
       head.push(nm + ' ' + L.time);
       for (i = 1; i <= max; i++) { var nth = fill(CONFIG.text.nth, { n: i }); head.push(nm + ' ' + nth + ' ' + L.sys, nm + ' ' + nth + ' ' + L.dia, nm + ' ' + nth + ' ' + L.pulse); }
-      head.push(nm + ' ' + L.value + ' ' + L.sys, nm + ' ' + L.value + ' ' + L.dia, nm + ' ' + L.value + ' ' + L.pulse, nm + ' ' + L.irr);
+      /* 「使った値（何回目）」の列は、高い値が入っていて、どちらかを選んである回だけ番号が入る（その回は、すぐ左の3列に、選んだ値がそのまま入る） */
+      head.push(nm + ' ' + L.value + ' ' + L.sys, nm + ' ' + L.value + ' ' + L.dia, nm + ' ' + L.value + ' ' + L.pulse, nm + ' ' + L.use, nm + ' ' + L.irr);
     });
     head.push(L.medsAm, L.medsPm, L.weight, L.tags, L.memo);
     rows.push(head);
@@ -1364,7 +1508,7 @@ var Logic = (function () {
         var s = day[slot], v = slotValue(s);
         row.push(v && s.time ? s.time : '');
         for (i = 0; i < max; i++) { var x = v && s.m[i] ? s.m[i] : null; row.push(x ? x.s : '', x ? x.d : '', x && x.p != null ? x.p : ''); }
-        row.push(v ? v.sys : '', v ? v.dia : '', v && v.pulse != null ? v.pulse : '', v && s.irr ? L.yes : '');
+        row.push(v ? v.sys : '', v ? v.dia : '', v && v.pulse != null ? v.pulse : '', v && v.picked ? v.picked : '', v && s.irr ? L.yes : '');
       });
       row.push(day.medsAm ? L.yes : '', day.medsPm ? L.yes : '', day.weight != null ? day.weight : '', (day.tags || []).join('、'), day.memo || '');
       rows.push(row);
@@ -1398,6 +1542,8 @@ var Logic = (function () {
       if (!amOnly[k] && k !== n - 1) {
         day.pm = { time: hm(1300 + (k * 11) % 60), m: measures(125 + pS[k % pS.length], 78 + pD[k % pD.length], pulse[(k + 5) % pulse.length] - 2, k + 1), irr: false };
       }
+      /* 高い値が出て、測り直し、2回目の値を選んだ朝（今日の2日前）。「どちらの値を使うか」の見え方の見本 */
+      if (k === n - 3) day.am = { time: day.am.time, m: [{ s: 182, d: 104, p: 78 }, { s: 156, d: 92, p: 74 }], irr: false, use: 2 };
       day.medsAm = k !== 16;
       if (k % 4 === 0) day.weight = Kit.round(62.8 - k * 0.02 + [0, 0.2, -0.1][k % 3], 1);
       if (notes[k]) notes[k].forEach(function (i) {
@@ -1415,6 +1561,8 @@ var Logic = (function () {
     sortedDates: sortedDates, hasRecords: hasRecords, earliestMonth: earliestMonth, describe: describe,
     autoTimeOk: autoTimeOk, keepCount: keepCount, keepMemo: keepMemo,
     checkField: checkField, checkSlot: checkSlot, diffLarge: diffLarge, isHigh: isHigh, highNoticeDue: highNoticeDue, urgentText: urgentText,
+    needsPick: needsPick, pickOptions: pickOptions, pickState: pickState, pickKeep: pickKeep, pickStart: pickStart,
+    diffNoteText: diffNoteText, savedLines: savedLines, docSub: docSub, pickTableNote: pickTableNote,
     parseWeight: parseWeight, parseTarget: parseTarget,
     slotValue: slotValue, summarize: summarize, lastDates: lastDates, windowAverage: windowAverage, periodDates: periodDates, upTo: upTo, lastSlotCount: lastSlotCount,
     axisRange: axisRange, chartModel: chartModel,
@@ -1428,6 +1576,7 @@ var Logic = (function () {
   'use strict';
   var el = Kit.el, $ = Kit.$, T = CONFIG.text, fill = Logic.fill;
   var KEYS = ['s', 'd', 'p'], NAME = { s: 'sys', d: 'dia', p: 'pulse' };
+  var PICK = CONFIG.highNotice.pick || {};   /* 高い値が入っている回で、どちらの値を使うかを選ぶところの文 */
 
   /* 保存。?demo のときは見本データをメモリの上だけで使い、どこにも書きこまない（Kit.createStore の働き） */
   function openStore() {
@@ -1692,8 +1841,10 @@ var Logic = (function () {
     }
     if (rec) open = rec.m.length;
     else open = (CONFIG.secondOpenByDefault || Logic.lastSlotCount(days(), slot, date, 14) >= 2) ? max : 1;
+    /* pick は、高い値が入っている回で「この値を使う」と選んだ入力欄（何回目か）。まだ選んでいなければ null。
+       保存ずみの記録を直すときは、前に選んだほうを選んだ状態にする */
     return { slot: slot, date: date, rows: rows, open: Math.max(1, Math.min(max, open)), time: rec ? rec.time : '', timeTouched: !!(rec && rec.time),
-      irr: rec ? !!rec.irr : false, dirty: false };
+      irr: rec ? !!rec.irr : false, pick: rec ? Logic.pickStart(rec) : null, dirty: false };
   }
 
   function savedView(slot, date, rec, val) {
@@ -1702,11 +1853,9 @@ var Logic = (function () {
     var big = el('p', { class: 'bp-big' }, el('span', null, val.sys + '/' + val.dia, el('span', { class: 'unit' }, T.unitBp)));
     if (val.pulse != null) big.appendChild(el('span', { class: 'pulse' }, T.labels.pulse + ' ' + val.pulse));
     box.appendChild(big);
-    if (val.n > 1) {
-      box.appendChild(el('p', { class: 'detail' }, fill(T.meanOf, { n: val.n }) + '（' + rec.m.map(function (x, i) {
-        return fill(T.nth, { n: i + 1 }) + ' ' + x.s + '/' + x.d + (x.p != null ? ' ' + T.labels.pulse + x.p : '');
-      }).join('、') + '）'));
-    }
+    /* 高い値が入っている回: 上の大きい数字は、選んだほうの値そのもの。その下に、もう一方の値も記録に残っていることを見せる。
+       まだ選んでいない記録（この決まりの前に保存したもの）は、平均のまま出し、選ぶように案内する（文の組み立ては Logic.savedLines） */
+    Logic.savedLines(rec).forEach(function (t) { box.appendChild(el('p', { class: 'detail' }, t)); });
     var info = [];
     if (rec.time) info.push(fill(T.timeShown, { time: rec.time }));
     if (rec.irr) info.push(T.irregularShown);
@@ -1720,7 +1869,7 @@ var Logic = (function () {
   function formView(slot, draft, isEdit) {
     var wrap = el('div', { class: 'slot-form' });
     var rowsUi = [];
-    var diffNote = el('p', { class: 'note', role: 'status', hidden: true }, fill(CONFIG.diffCheck.text, { diff: CONFIG.diffCheck.sys }));
+    var diffNote = el('p', { class: 'note', role: 'status', hidden: true });
     var formErr = el('p', { class: 'err', role: 'alert', hidden: true });
     var timeErr = el('p', { class: 'err', role: 'alert', hidden: true });
     var timeInp = el('input', { type: 'time', 'aria-label': T.slotName[slot] + ' ' + T.timeLabel });
@@ -1742,7 +1891,40 @@ var Logic = (function () {
       ui.err.hidden = !msgs.length; ui.shown = msgs.length > 0;
       return ui.shown;
     }
-    function updateDiff() { diffNote.hidden = !Logic.diffLarge(draft.rows.slice(0, draft.open)); }
+    /* 入力の確かめ。選ぶところが出ている間は、「このまま保存できます」と書いていない文に差しかえる（選ぶまで保存できないため） */
+    function updateDiff() {
+      var t = Logic.diffNoteText(draft.rows.slice(0, draft.open));
+      if (t && diffNote.textContent !== t) diffNote.textContent = t;
+      diffNote.hidden = !t;
+    }
+    /* 高い値が入っているとき（開いている欄がどれも正しく入っていて、2回分以上あり、どれかが高い値）にだけ出す、
+       「どちらの値を使うか」を選ぶところ。入力のたびに確かめ、あてはまらなくなったら消す。
+       選んだほう（draft.pick）は、選ぶ回のまま数字を打ち直しても、そのまま保つ（ボタンの字は、その場の数字に変わる）。
+       ただし、2回とも正しく入っていて、どちらも高い値でなくなったら、選んだことを外す（Logic.pickKeep。また高い値を入れたら、選び直してもらう） */
+    var pickId = 'pick-q-' + slot, pickKey = null;
+    var pickSeg = el('div', { class: 'seg pick', role: 'group', 'aria-labelledby': pickId });
+    var pickErr = el('p', { class: 'err', role: 'alert', hidden: true });
+    var pickBox = el('div', { class: 'note pick-box', hidden: true },
+      el('p', { class: 'pick-q', id: pickId }, fill(PICK.label, { slot: T.slotName[slot] })),
+      PICK.help ? el('p', { class: 'small' }, PICK.help) : null, pickSeg, pickErr);
+    function pickOpts() { return Logic.pickOptions(draft.rows.slice(0, draft.open)); }
+    function updatePick() {
+      var opts = pickOpts(), key = opts ? opts.map(function (o) { return o.row + ':' + o.s + '/' + o.d; }).join(',') : '';
+      if (key === pickKey) return;   /* 選択肢が変わっていなければ、ボタンを作り直さない */
+      pickKey = key;
+      Kit.clear(pickSeg);
+      pickBox.hidden = !opts;
+      if (!opts) { pickErr.hidden = true; return; }
+      opts.forEach(function (o) {
+        var b = el('button', { type: 'button', 'aria-pressed': o.row === draft.pick ? 'true' : 'false' }, fill(PICK.option, { n: o.row, s: o.s, d: o.d }));
+        b.addEventListener('click', function () {
+          if (staleRoll()) return;
+          draft.pick = o.row; draft.dirty = true; pickErr.hidden = true;
+          Kit.$$('button', pickSeg).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        });
+        pickSeg.appendChild(b);
+      });
+    }
     function nextInput(i, k) {
       var at = KEYS.indexOf(k);
       if (at < KEYS.length - 1) return rowsUi[i].inputs[KEYS[at + 1]];
@@ -1772,7 +1954,9 @@ var Logic = (function () {
       if (!draft.time && !draft.timeTouched && draft.date === Kit.today() && !Logic.isBlank(inp.value) && Logic.autoTimeOk(slot, Kit.nowHm())) { draft.time = Kit.nowHm(); timeInp.value = draft.time; }
       if (rowsUi[i].shown) showRow(i, false);
       formErr.hidden = true;
+      draft.pick = Logic.pickKeep(draft.rows.slice(0, draft.open), draft.pick);
       updateDiff();
+      updatePick();
       advance(i, k, inp, ev);
     }
     function rowBlock(i) {
@@ -1808,7 +1992,16 @@ var Logic = (function () {
         if (bad) bad.focus();
         return;
       }
-      commitSlot(slot, draft, res);
+      /* 高い値が入っている回は、どちらの値を使うかを選んでから保存する（選んでいなければ、理由を赤い字で出して、保存しない） */
+      var ps = Logic.pickState(draft.rows.slice(0, draft.open), draft.pick), first;
+      if (ps.need && !ps.use) {
+        updatePick();
+        pickErr.textContent = PICK.error; pickErr.hidden = false; formErr.hidden = true;
+        first = pickSeg.querySelector('button');
+        if (first) first.focus();
+        return;
+      }
+      commitSlot(slot, draft, res, ps.use || null);
     }
 
     wrap.appendChild(el('p', { class: 'lead' }, CONFIG.timing[slot]));
@@ -1822,6 +2015,7 @@ var Logic = (function () {
       wrap.appendChild(el('p', { class: 'small' }, T.secondHint));
     }
     wrap.appendChild(diffNote);
+    wrap.appendChild(pickBox);
 
     timeInp.value = draft.time;
     function onTime() { if (staleRoll()) return; draft.time = timeInp.value; draft.timeTouched = true; draft.dirty = true; timeErr.hidden = true; }
@@ -1848,13 +2042,16 @@ var Logic = (function () {
       } }, T.cancelEdit));
     }
     updateDiff();
+    updatePick();
     return wrap;
   }
 
-  /* 入力を保存する。書く先は「入力を始めた日」（draft.date）。保存できなかったら元に戻す */
-  function commitSlot(slot, draft, res) {
+  /* 入力を保存する。書く先は「入力を始めた日」（draft.date）。保存できなかったら元に戻す。
+     use は、高い値が入っている回で選んだ測定の番号（1・2…）。選ぶ回でなければ null（use は保存しない） */
+  function commitSlot(slot, draft, res, use) {
     var date = draft.date, all = days(), had = !!all[date], day = all[date] || Logic.emptyDay(), prev = day[slot];
     day[slot] = { time: res.time, m: res.m, irr: !!draft.irr };
+    if (use) day[slot].use = use;
     all[date] = day;
     if (!saveNow(null)) { if (had) day[slot] = prev; else delete all[date]; return; }
     state.drafts[slot] = null;
@@ -2167,14 +2364,17 @@ var Logic = (function () {
     Logic.SLOTS.forEach(function () {
       hr2.appendChild(el('th', { scope: 'col' }, T.colBp)); hr2.appendChild(el('th', { class: 'n', scope: 'col' }, T.colPulse)); hr2.appendChild(el('th', { scope: 'col' }, T.colTime));
     });
-    var tb = el('tbody'), longMemos = 0;
+    var tb = el('tbody'), longMemos = 0, picked = 0;
     dates.forEach(function (dt) {
       var day = all[dt] || null, tr = el('tr', null, el('td', { class: 'stk' }, shortDate(dt)));
       Logic.SLOTS.forEach(function (slot) {
-        var rec = day ? day[slot] : null, v = Logic.slotValue(rec), td = el('td', null);
+        var rec = day ? day[slot] : null, v = Logic.slotValue(rec), td = el('td', null), sub;
         if (v) {
           td.appendChild(el('span', { class: 'b' }, v.sys + '/' + v.dia + (rec.irr ? T.irregularMark : '')));
-          if (v.n > 1) td.appendChild(el('span', { class: 'sub' }, '(' + rec.m.map(function (x) { return x.s + '/' + x.d; }).join(', ') + ')'));
+          /* 高い値が入っていて、どちらかを選んである回は、( ) の中の、選んだほうの値の前にしるしを付ける（Logic.docSub） */
+          if (v.picked) picked++;
+          sub = Logic.docSub(rec);
+          if (sub) td.appendChild(el('span', { class: 'sub' }, sub));
         }
         tr.appendChild(td);
         tr.appendChild(el('td', { class: 'n' }, v && v.pulse != null ? String(v.pulse) : ''));
@@ -2196,7 +2396,7 @@ var Logic = (function () {
     });
     /* 印刷で A4 1枚に収めるため、紙の上ではメモを2行まで（長いメモの日が多いときは1行まで）にする。画面では全部見える */
     var cut = longMemos > CONFIG.print.memoTwoLineDays ? ' memo1' : '';
-    return { node: el('div', { class: 'table-wrap' }, el('table', { class: 'tbl doc' + cut }, el('thead', null, hr1, hr2), tb)), longMemos: longMemos };
+    return { node: el('div', { class: 'table-wrap' }, el('table', { class: 'tbl doc' + cut }, el('thead', null, hr1, hr2), tb)), longMemos: longMemos, picked: picked };
   }
 
   function renderDoctor() {
@@ -2254,8 +2454,11 @@ var Logic = (function () {
     var table = docTable(shown);
     body.appendChild(el('p', { class: 'small no-print', style: 'margin:0 0 6px' }, T.docScrollHint));
     body.appendChild(table.node);
-    body.appendChild(el('p', { class: 'print-foot' }, T.docFootnote + (table.longMemos ? ' ' + T.docMemoCut : '') + (CONFIG.referenceLine.show ? ' ' + fill(CONFIG.referenceLine.note, CONFIG.referenceLine) : '')));
-    body.appendChild(el('p', { class: 'small no-print', style: 'margin-top:10px' }, T.docFootnote));
+    /* この期間に、選んだ値をのせた回が1つでもあるときだけ、表の注のあとに、しるしの説明を足す（画面にも紙にも） */
+    var pickNote = table.picked ? Logic.pickTableNote() : '';
+    var foot = T.docFootnote + (pickNote ? ' ' + pickNote : '');
+    body.appendChild(el('p', { class: 'print-foot' }, foot + (table.longMemos ? ' ' + T.docMemoCut : '') + (CONFIG.referenceLine.show ? ' ' + fill(CONFIG.referenceLine.note, CONFIG.referenceLine) : '')));
+    body.appendChild(el('p', { class: 'small no-print', style: 'margin-top:10px' }, foot));
   }
 
   /* ====================================================================
